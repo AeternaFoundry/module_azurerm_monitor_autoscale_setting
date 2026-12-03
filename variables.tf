@@ -176,6 +176,22 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_autoscale_settings : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        v.predictive == null || (contains(["Enabled", "ForecastOnly"], v.predictive.scale_mode))
+      )
+    ])
+    error_message = "must be one of: Enabled, ForecastOnly"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
         alltrue([for item in v.profile : (length(item.name) > 0)])
       )
     ])
@@ -216,6 +232,30 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Average", "Max", "Min", "Sum"], item.metric_trigger.statistic))]))])
+      )
+    ])
+    error_message = "must be one of: Average, Max, Min, Sum"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Average", "Count", "Last", "Maximum", "Minimum", "Total"], item.metric_trigger.time_aggregation))]))])
+      )
+    ])
+    error_message = "must be one of: Average, Count, Last, Maximum, Minimum, Total"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Equals", "GreaterThan", "GreaterThanOrEqual", "LessThan", "LessThanOrEqual", "NotEquals"], item.metric_trigger.operator))]))])
+      )
+    ])
+    error_message = "must be one of: Equals, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, NotEquals"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (item.metric_trigger.metric_namespace == null || (length(item.metric_trigger.metric_namespace) > 0))]))])
       )
     ])
@@ -232,10 +272,34 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (item.metric_trigger.dimensions == null || alltrue([for item in item.metric_trigger.dimensions : (contains(["Equals", "NotEquals"], item.operator))]))]))])
+      )
+    ])
+    error_message = "must be one of: Equals, NotEquals"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (item.metric_trigger.dimensions == null || alltrue([for item in item.metric_trigger.dimensions : (alltrue([for x in item.values : length(x) > 0]))]))]))])
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Decrease", "Increase"], item.scale_action.direction))]))])
+      )
+    ])
+    error_message = "must be one of: Decrease, Increase"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["ChangeCount", "ExactCount", "PercentChangeCount", "ServiceAllowedNextValue"], item.scale_action.type))]))])
+      )
+    ])
+    error_message = "must be one of: ChangeCount, ExactCount, PercentChangeCount, ServiceAllowedNextValue"
   }
   validation {
     condition = alltrue([
@@ -293,6 +357,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 27 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 19 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
