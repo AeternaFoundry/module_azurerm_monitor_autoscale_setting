@@ -195,10 +195,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_autoscale_settings : (
+        length(trimspace(v.location)) > 0
+      )
+    ])
+    error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
+        can(regex("^(/[^/]+/[^/]+)+$", v.target_resource_id))
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
         v.predictive == null || (contains(["Enabled", "ForecastOnly"], v.predictive.scale_mode))
       )
     ])
-    error_message = "must be one of: Enabled, ForecastOnly"
+    error_message = "must be one of: \"Enabled\", \"ForecastOnly\""
   }
   validation {
     condition = alltrue([
@@ -243,10 +259,18 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.monitor_autoscale_settings : (
+        alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (can(regex("^(/[^/]+/[^/]+)+$", item.metric_trigger.metric_resource_id)))]))])
+      )
+    ])
+    error_message = "must be a valid Azure resource ID"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.monitor_autoscale_settings : (
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Average", "Max", "Min", "Sum"], item.metric_trigger.statistic))]))])
       )
     ])
-    error_message = "must be one of: Average, Max, Min, Sum"
+    error_message = "must be one of: \"Average\", \"Max\", \"Min\", \"Sum\""
   }
   validation {
     condition = alltrue([
@@ -254,7 +278,7 @@ EOT
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Average", "Count", "Last", "Maximum", "Minimum", "Total"], item.metric_trigger.time_aggregation))]))])
       )
     ])
-    error_message = "must be one of: Average, Count, Last, Maximum, Minimum, Total"
+    error_message = "must be one of: \"Average\", \"Count\", \"Last\", \"Maximum\", \"Minimum\", \"Total\""
   }
   validation {
     condition = alltrue([
@@ -262,7 +286,7 @@ EOT
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Equals", "GreaterThan", "GreaterThanOrEqual", "LessThan", "LessThanOrEqual", "NotEquals"], item.metric_trigger.operator))]))])
       )
     ])
-    error_message = "must be one of: Equals, GreaterThan, GreaterThanOrEqual, LessThan, LessThanOrEqual, NotEquals"
+    error_message = "must be one of: \"Equals\", \"GreaterThan\", \"GreaterThanOrEqual\", \"LessThan\", \"LessThanOrEqual\", \"NotEquals\""
   }
   validation {
     condition = alltrue([
@@ -286,7 +310,7 @@ EOT
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (item.metric_trigger.dimensions == null || alltrue([for item in item.metric_trigger.dimensions : (contains(["Equals", "NotEquals"], item.operator))]))]))])
       )
     ])
-    error_message = "must be one of: Equals, NotEquals"
+    error_message = "must be one of: \"Equals\", \"NotEquals\""
   }
   validation {
     condition = alltrue([
@@ -302,7 +326,7 @@ EOT
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["Decrease", "Increase"], item.scale_action.direction))]))])
       )
     ])
-    error_message = "must be one of: Decrease, Increase"
+    error_message = "must be one of: \"Decrease\", \"Increase\""
   }
   validation {
     condition = alltrue([
@@ -310,7 +334,7 @@ EOT
         alltrue([for item in v.profile : (item.rule == null || alltrue([for item in item.rule : (contains(["ChangeCount", "ExactCount", "PercentChangeCount", "ServiceAllowedNextValue"], item.scale_action.type))]))])
       )
     ])
-    error_message = "must be one of: ChangeCount, ExactCount, PercentChangeCount, ServiceAllowedNextValue"
+    error_message = "must be one of: \"ChangeCount\", \"ExactCount\", \"PercentChangeCount\", \"ServiceAllowedNextValue\""
   }
   validation {
     condition = alltrue([
@@ -326,7 +350,7 @@ EOT
         alltrue([for item in v.profile : (item.recurrence == null || (alltrue([for x in item.recurrence.days : contains(["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], x)])))])
       )
     ])
-    error_message = "must be one of: Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday"
+    error_message = "must be one of: \"Monday\", \"Tuesday\", \"Wednesday\", \"Thursday\", \"Friday\", \"Saturday\", \"Sunday\""
   }
   validation {
     condition = alltrue([
@@ -368,6 +392,6 @@ EOT
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 19 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 14 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
